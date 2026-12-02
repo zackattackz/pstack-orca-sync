@@ -1,6 +1,6 @@
 # Notice
 
-This independent build is maintained by yohaneowo. It is based on the [Orca port by Tauri-EPO](https://github.com/Tauri-EPO/pstack-orca), used under the MIT license.
+This fork is maintained by zackattackz. It is a fork of the [independent build by yohaneowo](https://github.com/yohaneowo/pstack-orca-sync), used under the MIT license, which is based on the [Orca port by Tauri-EPO](https://github.com/Tauri-EPO/pstack-orca), used under the MIT license.
 
 This is a community port. It is not made, reviewed, or endorsed by Lauren Tan, Cursor, or the Orca team.
 

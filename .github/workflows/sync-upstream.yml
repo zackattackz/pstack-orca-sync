@@ -7,16 +7,20 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
-  group: pstack-release
+  group: pstack-sync-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    if: github.repository == 'yohaneowo/pstack-orca-sync' && github.ref == 'refs/heads/main'
+  propose:
+    if: github.repository == 'zackattackz/pstack-orca-sync'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BASE: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -27,8 +31,6 @@ jobs:
 
       - name: Check the upstream revision
         id: revisions
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           current=$(awk '$1 == "cursor/plugins" { print $2 }' tree/VERSION)
@@ -39,13 +41,23 @@ jobs:
             [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           done
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if [[ "$current" == "$latest" ]] && git show-ref --verify --quiet "refs/tags/v$version"; then
+          if [[ "$current" == "$latest" ]]; then
             echo "pstack is already current at $current (plugin v$version)."
             exit 0
           fi
-          echo "release=true" >> "$GITHUB_OUTPUT"
-          echo "cursor=$latest" >> "$GITHUB_OUTPUT"
-          echo "matt=$matt" >> "$GITHUB_OUTPUT"
+          branch="sync/$BASE/${latest:0:12}"
+          proposed=$(gh pr list --base "$BASE" --head "$branch" --state all --json number --jq 'length')
+          if [[ "$proposed" != 0 ]]; then
+            echo "A pull request for $latest exists already, open or closed."
+            exit 0
+          fi
+          {
+            echo "release=true"
+            echo "current=$current"
+            echo "branch=$branch"
+            echo "cursor=$latest"
+            echo "matt=$matt"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Rebuild the bundle from exact public revisions
         if: steps.revisions.outputs.release == 'true'
@@ -115,19 +127,49 @@ jobs:
           test -s "$test_home/.agents/skills/poteto-mode/SKILL.md"
           cmp tree/VERSION "$test_home/.pstack-orca-sync/VERSION"
 
-      - name: Publish the validated tag
+      - name: Open the pull request and close the ones it replaces
         if: steps.revisions.outputs.release == 'true'
         env:
+          BRANCH: ${{ steps.revisions.outputs.branch }}
+          CURRENT: ${{ steps.revisions.outputs.current }}
+          CURSOR: ${{ steps.revisions.outputs.cursor }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
+          skills_before=$(git ls-tree --name-only HEAD tree/skills/ | sed 's|.*/||')
+          git switch --quiet --create "$BRANCH"
           git add -- tree orca-plugin.json
-          if ! git diff --cached --quiet; then
-            upstream=$(head -n 1 tree/VERSION)
-            git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "Sync $upstream"
-          fi
-          git tag "$TAG"
-          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
-          echo "Published $TAG with $(head -n 1 tree/VERSION)." >> "$GITHUB_STEP_SUMMARY"
+          upstream=$(head -n 1 tree/VERSION)
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "Sync $upstream"
+          git push --quiet origin "HEAD:refs/heads/$BRANCH"
+
+          skills_after=$(git ls-tree --name-only HEAD tree/skills/ | sed 's|.*/||')
+          added=$(comm -13 <(echo "$skills_before") <(echo "$skills_after") | paste -sd, - | sed 's/,/, /g')
+          removed=$(comm -23 <(echo "$skills_before") <(echo "$skills_after") | paste -sd, - | sed 's/,/, /g')
+          body="$RUNNER_TEMP/pull-request.md"
+          {
+            echo "Rebuilds the bundle from cursor/plugins \`${CURSOR:0:12}\` (was \`${CURRENT:0:12}\`): $upstream. Merging publishes it as $TAG."
+            echo
+            echo "Upstream changes: https://github.com/cursor/plugins/compare/$CURRENT...$CURSOR"
+            echo
+            echo "- Skills added: ${added:-none}"
+            echo "- Skills removed: ${removed:-none}"
+            echo
+            echo "The build found no known Cursor name without a row in \`adapter/orca.md\`, the plugin manifest validated, and a test install passed. The build only knows the Cursor names listed in \`scripts/build-tree.mjs\`: a Cursor-only feature that is new upstream is not caught, so read the changed skills for one."
+            echo
+            echo '```'
+            git diff --stat=120 HEAD~1 HEAD -- tree | tail -n 60
+            echo '```'
+          } > "$body"
+          url=$(gh pr create --base "$BASE" --head "$BRANCH" --title "Sync $upstream" --body-file "$body")
+          number=${url##*/}
+
+          gh pr list --base "$BASE" --state open --json number,headRefName \
+            --jq '.[] | [.number, .headRefName] | @tsv' |
+            while IFS=$'\t' read -r old head; do
+              [[ "$head" == "sync/$BASE/"* && "$head" != "$BRANCH" ]] || continue
+              gh pr close "$old" --comment "Superseded by #$number." --delete-branch
+            done
+          echo "Opened $url for $upstream." >> "$GITHUB_STEP_SUMMARY"

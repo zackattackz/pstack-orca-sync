@@ -4,10 +4,10 @@ An independently maintained community build of Lauren Tan's [pstack](https://git
 
 ## Install
 
-Install **pstack for Orca (Upstream Sync)** from Orca's community directory, or run:
+Install from this repository:
 
 ```powershell
-orca plugin install yohaneowo/pstack-orca-sync
+orca plugin install zackattackz/pstack-orca-sync
 ```
 
 The installer runs as a trusted worker, so Orca shows an access review. Once approved, run **pstack Sync: Install or update skills for my agents** from the command palette. Once enabled, Orca plugin updates also refresh a previously installed bundle automatically. The status bar shows the installed pstack version. In a new agent session, explicitly invoke `setup-pstack` to configure models, then `poteto-mode` for a task.
@@ -16,9 +16,9 @@ The installer stores this build in `~/.pstack-orca-sync` and adds entries to the
 
 ## Upstream releases
 
-[GitHub Actions](https://github.com/yohaneowo/pstack-orca-sync/actions/workflows/sync-upstream.yml) checks Cursor's pstack source every hour. When its commit changes, the workflow rebuilds the bundled skills, checks the generated tree and Orca manifest, and tests the installer in an isolated home directory. Passing updates increment this plugin's patch version and push a new tag. A failed check leaves the published tag intact. You can run the same check manually from the Actions tab.
+[GitHub Actions](https://github.com/zackattackz/pstack-orca-sync/actions/workflows/sync-upstream.yml) checks Cursor's pstack source every hour. When its commit changes, the workflow rebuilds the bundled skills, checks the generated tree and Orca manifest, tests the installer in an isolated home directory, and opens a pull request with the rebuilt bundle and the next patch version. A newer update closes the pull request of an older one. An update whose pull request was closed is not proposed again. Merging a pull request tags its version, which is what `orca plugin update` installs. A failed check opens nothing. You can run the same check manually from the Actions tab.
 
-This plugin's version tracks its releases. The pstack version itself lives in [tree/VERSION](tree/VERSION). The five Matt Pocock skills stay at the recorded revision until changed intentionally. GitHub scheduling and the Orca directory can add a delay before an update is available.
+This plugin's version tracks its releases. The pstack version itself lives in [tree/VERSION](tree/VERSION). The five Matt Pocock skills stay at the recorded revision until changed intentionally. GitHub scheduling can add a delay before an update is proposed.
 
 ## Compatibility
 

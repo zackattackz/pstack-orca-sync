@@ -3,13 +3,13 @@
   "execution": "trusted-worker",
   "id": "pstack-orca-sync",
   "name": "pstack for Orca (Upstream Sync)",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Independently maintained community build of pstack by Lauren Tan, with validated upstream updates. Installs skills for Claude Code, Codex, Antigravity, Cursor, and Grok.",
   "author": {
     "name": "yohaneowo",
     "url": "https://github.com/yohaneowo"
   },
-  "repository": "https://github.com/yohaneowo/pstack-orca-sync",
+  "repository": "https://github.com/zackattackz/pstack-orca-sync",
   "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
