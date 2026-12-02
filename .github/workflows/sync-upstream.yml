@@ -41,14 +41,21 @@ jobs:
             [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           done
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if [[ "$current" == "$latest" ]]; then
-            echo "pstack is already current at $current (plugin v$version)."
+          matt_since=$(gh api "repos/mattpocock/skills/commits/$matt" --jq '.commit.committer.date')
+          matt_latest=$(jq -r '.[]' scripts/matt-skills.json | while read -r path; do
+            gh api "repos/mattpocock/skills/commits?sha=main&path=skills/$path&since=$matt_since&per_page=1" \
+              --jq '.[0] // empty | [.commit.committer.date, .sha] | @tsv'
+          done | sort | tail -n 1 | cut -f 2)
+          matt_latest=${matt_latest:-$matt}
+          [[ "$matt_latest" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$current" == "$latest" && "$matt" == "$matt_latest" ]]; then
+            echo "pstack is already current at $current and the Matt Pocock skills at $matt (plugin v$version)."
             exit 0
           fi
-          branch="sync/$BASE/${latest:0:12}"
+          branch="sync/$BASE/${latest:0:12}-${matt_latest:0:12}"
           proposed=$(gh pr list --base "$BASE" --head "$branch" --state all --json number --jq 'length')
           if [[ "$proposed" != 0 ]]; then
-            echo "A pull request for $latest exists already, open or closed."
+            echo "A pull request for $latest and $matt_latest exists already, open or closed."
             exit 0
           fi
           {
@@ -56,7 +63,8 @@ jobs:
             echo "current=$current"
             echo "branch=$branch"
             echo "cursor=$latest"
-            echo "matt=$matt"
+            echo "matt_current=$matt"
+            echo "matt=$matt_latest"
           } >> "$GITHUB_OUTPUT"
 
       - name: Rebuild the bundle from exact public revisions
@@ -133,13 +141,19 @@ jobs:
           BRANCH: ${{ steps.revisions.outputs.branch }}
           CURRENT: ${{ steps.revisions.outputs.current }}
           CURSOR: ${{ steps.revisions.outputs.cursor }}
+          MATT_CURRENT: ${{ steps.revisions.outputs.matt_current }}
+          MATT: ${{ steps.revisions.outputs.matt }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
           skills_before=$(git ls-tree --name-only HEAD tree/skills/ | sed 's|.*/||')
           git switch --quiet --create "$BRANCH"
           git add -- tree orca-plugin.json
-          upstream=$(head -n 1 tree/VERSION)
+          sources=()
+          [[ "$CURRENT" == "$CURSOR" ]] || sources+=("$(head -n 1 tree/VERSION)")
+          [[ "$MATT_CURRENT" == "$MATT" ]] || sources+=("the Matt Pocock skills")
+          upstream=${sources[0]}
+          [[ ${#sources[@]} -eq 1 ]] || upstream="${sources[0]} and ${sources[1]}"
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit --quiet -m "Sync $upstream"
@@ -150,14 +164,18 @@ jobs:
           removed=$(comm -23 <(echo "$skills_before") <(echo "$skills_after") | paste -sd, - | sed 's/,/, /g')
           body="$RUNNER_TEMP/pull-request.md"
           {
-            echo "Rebuilds the bundle from cursor/plugins \`${CURSOR:0:12}\` (was \`${CURRENT:0:12}\`): $upstream. Merging publishes it as $TAG."
+            echo "Rebuilds the bundle for $upstream. Merging publishes it as $TAG."
             echo
-            echo "Upstream changes: https://github.com/cursor/plugins/compare/$CURRENT...$CURSOR"
-            echo
+            if [[ "$CURRENT" != "$CURSOR" ]]; then
+              echo "- pstack: cursor/plugins \`${CURSOR:0:12}\` (was \`${CURRENT:0:12}\`), https://github.com/cursor/plugins/compare/$CURRENT...$CURSOR"
+            fi
+            if [[ "$MATT_CURRENT" != "$MATT" ]]; then
+              echo "- Matt Pocock skills: mattpocock/skills \`${MATT:0:12}\` (was \`${MATT_CURRENT:0:12}\`), https://github.com/mattpocock/skills/compare/$MATT_CURRENT...$MATT"
+            fi
             echo "- Skills added: ${added:-none}"
             echo "- Skills removed: ${removed:-none}"
             echo
-            echo "The build found no known Cursor name without a row in \`adapter/orca.md\`, the plugin manifest validated, and a test install passed. The build only knows the Cursor names listed in \`scripts/build-tree.mjs\`: a Cursor-only feature that is new upstream is not caught, so read the changed skills for one."
+            echo "The build found no known Cursor name without a row in \`adapter/orca.md\`, the plugin manifest validated, and a test install passed. The build only knows the Cursor names listed in \`scripts/build-tree.mjs\`: a Cursor-only feature that is new upstream is not caught, so read the changed skills for one. The Matt Pocock skills are copied unchanged with no name check: read a changed one for a term the adapter's \"Skills from Matt Pocock\" table does not map, or a call to a skill this bundle does not ship."
             echo
             echo '```'
             git diff --stat=120 HEAD~1 HEAD -- tree | tail -n 60

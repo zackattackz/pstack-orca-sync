@@ -16,9 +16,9 @@ The installer stores this build in `~/.pstack-orca-sync` and adds entries to the
 
 ## Upstream releases
 
-[GitHub Actions](https://github.com/zackattackz/pstack-orca-sync/actions/workflows/sync-upstream.yml) checks Cursor's pstack source every hour. When its commit changes, the workflow rebuilds the bundled skills, checks the generated tree and Orca manifest, tests the installer in an isolated home directory, and opens a pull request with the rebuilt bundle and the next patch version. A newer update closes the pull request of an older one. An update whose pull request was closed is not proposed again. Merging a pull request tags its version, which is what `orca plugin update` installs. A failed check opens nothing. You can run the same check manually from the Actions tab.
+[GitHub Actions](https://github.com/zackattackz/pstack-orca-sync/actions/workflows/sync-upstream.yml) checks Cursor's pstack source and the five Matt Pocock skills every hour. When either changes, the workflow rebuilds the bundled skills, checks the generated tree and Orca manifest, tests the installer in an isolated home directory, and opens a pull request with the rebuilt bundle and the next patch version. A newer update closes the pull request of an older one. An update whose pull request was closed is not proposed again. Merging a pull request tags its version, which is what `orca plugin update` installs. A failed check opens nothing. You can run the same check manually from the Actions tab.
 
-This plugin's version tracks its releases. The pstack version itself lives in [tree/VERSION](tree/VERSION). The five Matt Pocock skills stay at the recorded revision until changed intentionally. GitHub scheduling can add a delay before an update is proposed.
+This plugin's version tracks its releases. The pstack version and the revisions of both sources live in [tree/VERSION](tree/VERSION). Which Matt Pocock skills are bundled is listed in [scripts/matt-skills.json](scripts/matt-skills.json). GitHub scheduling can add a delay before an update is proposed.
 
 ## Compatibility
 

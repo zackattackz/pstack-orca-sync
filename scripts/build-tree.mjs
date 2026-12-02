@@ -12,13 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = process.argv[2] && !process.argv[2].startsWith("--") ? resolvePath(process.argv[2]) : undefined;
 const MATT = process.argv[3] && !process.argv[3].startsWith("--") ? resolvePath(process.argv[3]) : undefined;
 // The skills from mattpocock/skills that pstack has no equivalent for. Their text is copied unchanged.
-const MATT_SKILLS = [
-  "productivity/grilling",
-  "productivity/writing-for-agents",
-  "engineering/diagnosing-bugs",
-  "engineering/research",
-  "engineering/wizard",
-];
+const MATT_SKILLS = JSON.parse(readFileSync(join(ROOT, "scripts", "matt-skills.json"), "utf8"));
 const TEAM_KIT_SKILLS = ["deslop"];
 const hasMatt = MATT &&MATT_SKILLS.every((path) => existsSync(join(MATT, "skills", path, "SKILL.md")));
 const hasTeamKit = SOURCE && TEAM_KIT_SKILLS.every((name) => existsSync(join(SOURCE, "cursor-team-kit", "skills", name, "SKILL.md")));
