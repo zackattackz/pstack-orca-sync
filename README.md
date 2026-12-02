@@ -10,7 +10,7 @@ Install from this repository:
 orca plugin install zackattackz/pstack-orca-sync
 ```
 
-The installer runs as a trusted worker, so Orca shows an access review. Once approved, run **pstack Sync: Install or update skills for my agents** from the command palette. Once enabled, Orca plugin updates also refresh a previously installed bundle automatically. The status bar shows the installed pstack version. In a new agent session, explicitly invoke `setup-pstack` to configure models, then `poteto-mode` for a task.
+The installer runs as a trusted worker, so Orca shows an access review. Once approved, run **pstack Sync: Install or update skills for my agents** from the command palette. Once enabled, Orca plugin updates also refresh a previously installed bundle automatically. The status bar shows the installed pstack version. After a command it turns green with what the command did in its tooltip, or red with the error; the same line goes to the plugin's log (`orca plugin logs zackattackz.pstack-orca-sync`). In a new agent session, explicitly invoke `setup-pstack` to configure models, then `poteto-mode` for a task.
 
 The installer stores this build in `~/.pstack-orca-sync` and adds entries to the skill directories of agents already set up on the machine. It preserves existing skill folders created by another installer or by you. To switch from the Tauri-EPO port, run its **pstack: Remove skills from my agents** command first. This build's remove command only removes entries it created.
 
