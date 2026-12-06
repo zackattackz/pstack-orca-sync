@@ -87,9 +87,11 @@ A role names an Orca agent, then optionally a model and an effort: `<agent> [<mo
 
 | Cursor | Orca |
 | --- | --- |
-| `.cursor/skills/`, `~/.cursor/skills/` | The skills folder of the agent you are running as. `orca skills installed` lists every folder Orca found. |
+| `.cursor/skills/` | Every project-level skills folder in the repository (such as `.agents/skills/`, `.claude/skills/`, or `.cursor/skills/`). When writing a new repo skill, use your agent's project skills folder. |
+| `~/.cursor/skills/` | The user-level skills folder of the agent you are running as (`orca skills installed` lists installed skills by source label, not folder path). Never edit or delete `<pstack>` or installer-managed stubs during a repo audit. |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `<pstack>`. Its `VERSION` file names the pstack version and the upstream commit. |
-| `.cursor/rules/*.mdc`, always-applied rules | The instruction file your agent loads, such as `AGENTS.md` or `CLAUDE.md`. The model file is the exception. See Models. |
+| Always-applied rules (`.cursor/rules/*.mdc` with `alwaysApply`) | The root instruction file your agent loads, such as `AGENTS.md` or `CLAUDE.md`. The model file is the exception. See Models. |
+| Path-scoped rules (`.cursor/rules/*.mdc` with `globs`) | Path-scoped instruction files in the repository: nested `AGENTS.md`/`CLAUDE.md`, `.claude/rules/*.md` (with `paths:`), or `.cursor/rules/*.mdc`. Repo audits inspect every project rule folder present. |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. Read the local copy and never fetch it. Give the user the URL when they need a link. |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | For a worker, `orca orchestration worker-read --source transcript`. For your own history, your agent's own transcript folder if you know it. Otherwise skip the step with the line below. |
 
@@ -120,7 +122,7 @@ Each `--worktree new-child` or `new-top-level` start leaves a worktree and a bra
 
 ## Skills from Matt Pocock
 
-`grilling`, `diagnosing-bugs`, `writing-for-agents`, `research` and `wizard` come from [mattpocock/skills](https://github.com/mattpocock/skills), unchanged. They use general names, not Cursor names. Map them like this:
+`grilling`, `diagnosing-bugs`, `writing-for-agents` and `research` come from [mattpocock/skills](https://github.com/mattpocock/skills), unchanged. They use general names, not Cursor names. Map them like this:
 
 | In the skill | Orca |
 | --- | --- |
